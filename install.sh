@@ -35,6 +35,18 @@ fi
 
 chmod +x "${TARGET_DIR}/bin/run-node.sh" "${TARGET_DIR}/scripts/launch-with-cdp.sh" "${TARGET_DIR}/install.sh" 2>/dev/null || true
 
+# 默认生成专属快捷启动器（macOS ~/Applications/Antigravity (CDP).app / Linux .desktop），不修改 Antigravity.app 本体
+if [ "${AGY_SKIP_LAUNCHER:-0}" != "1" ]; then
+  (
+    cd "$TARGET_DIR" && sh "${TARGET_DIR}/bin/run-node.sh" -e '
+      import("./lib/cdp-keepalive.mjs")
+        .then((m) => m.installCdpLauncher())
+        .then((r) => console.log("==> 已生成专属 CDP 快捷启动器:", r.path))
+        .catch(() => {});
+    '
+  ) 2>/dev/null || true
+fi
+
 # 仅热重启运行在 github-connect/sidecars/workbench 下的 node 子进程（即便目录刚被重建也能通过路径匹配）
 if command -v lsof >/dev/null 2>&1; then
   OLD_PIDS="$(lsof -a -c node 2>/dev/null | awk '/github-connect\/sidecars\/workbench/ {print $2}' | sort -u || true)"

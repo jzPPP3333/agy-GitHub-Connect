@@ -1,7 +1,7 @@
 {
   "name": "github-connect",
   "displayName": "agyConnect · GitHub 连接与双模工作台",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "移植并增强自 dsh-github-connect（双模旗舰版）：支持输入框左下角常驻 GitHub 连接按钮与上浮面板、右侧常驻 GitHub 工作台、对话内联选库卡与原生输入框仓库胶囊；内置 OAuth 设备流 / PAT / 本机 gh CLI 三通道授权、打开即在线校验、跨平台代理与系统根证书识别及 github_api 工具。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

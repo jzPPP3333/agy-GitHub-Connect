@@ -29,6 +29,15 @@ if ($SourceDir -and (Test-Path "$SourceDir\plugin.json")) {
   }
 }
 
+if ($env:AGY_SKIP_LAUNCHER -ne "1" -and (Get-Command node -ErrorAction SilentlyContinue)) {
+  Push-Location $TargetDir
+  try {
+    node -e "import('./lib/cdp-keepalive.mjs').then(m => m.installCdpLauncher()).then(r => console.log('==> 已生成专属 CDP 快捷方式:', r.path)).catch(() => {})" 2>$null
+  } finally {
+    Pop-Location
+  }
+}
+
 if (Get-Command agy -ErrorAction SilentlyContinue) {
   Write-Host "==> 执行 agy plugin validate 校验..."
   agy plugin validate --strict $TargetDir

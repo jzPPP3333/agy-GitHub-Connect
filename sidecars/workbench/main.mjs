@@ -3,10 +3,18 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createGithubManager, resolveAppDataDir } from '../../lib/github-core.mjs';
+import { createGithubManager, readJsonSafe, resolveAppDataDir } from '../../lib/github-core.mjs';
 import { createGithubCdpBridge, openExternalUrl } from '../../lib/cdp-bridge.mjs';
+import {
+  getCdpLauncherStatus,
+  installCdpLauncher,
+  maybeAutoPromptCdpRecovery,
+  relaunchWithCdp,
+  revealInFileManager,
+} from '../../lib/cdp-keepalive.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PLUGIN_ROOT = path.resolve(__dirname, '..', '..');
 
 function readLocalAsset(filename) {
   return fs.readFileSync(path.join(__dirname, filename), 'utf8');
@@ -61,6 +69,10 @@ export function createWorkbenchHandlers({
   resolveSessionContext = null,
   getCdpStatus = () => ({ enabled: false, state: 'inactive', attachedPages: 0 }),
   setCdpEnabled = async () => {},
+  getLauncherStatus = () => getCdpLauncherStatus(),
+  installLauncher = () => installCdpLauncher(),
+  revealLauncher = (p) => revealInFileManager(p),
+  relaunchCdp = (opts) => relaunchWithCdp({ pluginRoot: PLUGIN_ROOT, dataDir, ...opts }),
   onStateMutated = async () => {},
   startTaskConversation = null,
 } = {}) {
@@ -87,7 +99,10 @@ export function createWorkbenchHandlers({
   async function withExtras(card) {
     return {
       ...card,
-      cdp: getCdpStatus(),
+      cdp: {
+        ...getCdpStatus(),
+        launcher: getLauncherStatus(),
+      },
     };
   }
 
@@ -230,6 +245,17 @@ export function createWorkbenchHandlers({
       const ok = openExternalUrl(body.url);
       return { ok };
     },
+    async cdpRelaunch(body = {}) {
+      return relaunchCdp({ port: body?.port || 9222 });
+    },
+    async cdpInstallLauncher() {
+      const launcher = await installLauncher();
+      return { ok: Boolean(launcher?.ok), launcher };
+    },
+    async cdpRevealLauncher() {
+      const st = getLauncherStatus();
+      return revealLauncher(st?.path || '');
+    },
   };
 }
 
@@ -350,6 +376,12 @@ export function attachHttpRouter(handlers) {
         send(200, await handlers.startTask(await readJson()));
       } else if (method === 'POST' && p === '/api/open-url') {
         send(200, await handlers.openUrl(await readJson()));
+      } else if (method === 'POST' && p === '/api/cdp/relaunch') {
+        send(200, await handlers.cdpRelaunch(await readJson()));
+      } else if (method === 'POST' && p === '/api/cdp/install-launcher') {
+        send(200, await handlers.cdpInstallLauncher(await readJson()));
+      } else if (method === 'POST' && p === '/api/cdp/reveal-launcher') {
+        send(200, await handlers.cdpRevealLauncher(await readJson()));
       } else {
         send(404, { error: 'not found' });
       }
@@ -458,6 +490,23 @@ async function startSidecar() {
 
   if (initialCard.settings?.cdpEnabled !== false) {
     cdpBridge.start();
+    const autoHealTimer = setTimeout(() => {
+      void maybeAutoPromptCdpRecovery({
+        dataDir: manager.dataDir,
+        pluginRoot: PLUGIN_ROOT,
+        getSettings: () => {
+          const st = readJsonSafe(path.join(manager.dataDir, 'state.json'), {}) || {};
+          return {
+            cdpEnabled: typeof st.cdpEnabled === 'boolean' ? st.cdpEnabled : true,
+            cdpAutoPrompt: typeof st.cdpAutoPrompt === 'boolean' ? st.cdpAutoPrompt : true,
+          };
+        },
+        updateSettings: (patch) => manager.updateSettings(patch),
+        pollCdp: () => cdpBridge.pollOnce(),
+        getCdpStatus: () => cdpBridge.status(),
+      }).catch(() => {});
+    }, 3500);
+    autoHealTimer.unref?.();
   }
 
   const html = () => renderBundledHtml();
@@ -481,6 +530,9 @@ async function startSidecar() {
   app.api('/api/settings', (d) => handlers.saveSettings(d), 'POST');
   app.api('/api/start-task', (d) => handlers.startTask(d), 'POST');
   app.api('/api/open-url', (d) => handlers.openUrl(d), 'POST');
+  app.api('/api/cdp/relaunch', (d) => handlers.cdpRelaunch(d), 'POST');
+  app.api('/api/cdp/install-launcher', (d) => handlers.cdpInstallLauncher(d), 'POST');
+  app.api('/api/cdp/reveal-launcher', (d) => handlers.cdpRevealLauncher(d), 'POST');
 
   for (const sig of ['SIGTERM', 'SIGINT']) {
     process.once(sig, async () => {

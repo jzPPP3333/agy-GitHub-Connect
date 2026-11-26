@@ -32,10 +32,11 @@ if [ "$OS" = "Darwin" ]; then
       echo "[github-connect] 正在优雅退出当前 Antigravity..."
       osascript -e 'tell application "Antigravity" to quit' >/dev/null 2>&1 || true
       i=0
-      while pgrep -x "Antigravity" >/dev/null 2>&1 && [ "$i" -lt 25 ]; do
+      while pgrep -x "Antigravity" >/dev/null 2>&1 && [ "$i" -lt 40 ]; do
         sleep 0.3
         i=$((i + 1))
       done
+      sleep 0.4
     else
       echo "[github-connect] 检测到 Antigravity 已在运行！"
       echo "macOS 下已运行的 App 会忽略 --args 参数。请先按 ⌘+Q 退出，或直接执行："

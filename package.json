@@ -1,6 +1,6 @@
 {
   "name": "agy-connect",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "description": "Portable GitHub connector & dual-mode workbench for Google Antigravity (ported & enhanced from Moon-shiyue/dsh-github-connect): 1:1 composer bottom-left button + floating connect panel, Aux Pane workbench, inline MCP App card, native composer repo pill, OAuth Device Flow / PAT / gh CLI, and zero-dependency proxy & system-CA aware github_api.",
   "license": "MIT",

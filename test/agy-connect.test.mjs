@@ -18,6 +18,12 @@ import { createGithubManager, parseGhHttpResponse } from '../lib/github-core.mjs
 import { APP_URI, createGithubMcpServer } from '../server/mcp-server.mjs';
 import { attachHttpRouter, createWorkbenchHandlers } from '../sidecars/workbench/main.mjs';
 import { buildComposerOverlaySource } from '../lib/composer-overlay.js';
+import {
+  getCdpLauncherStatus,
+  installCdpLauncher,
+  maybeAutoPromptCdpRecovery,
+  relaunchWithCdp,
+} from '../lib/cdp-keepalive.mjs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -407,4 +413,197 @@ test('install.sh & plugin assets: no leaked credentials and all scripts have val
   const readme = fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8');
   assert.ok(readme.includes('Moon-shiyue/dsh-github-connect'));
   assert.ok(readme.includes('agy-GitHub-Connect'));
+});
+
+test('cdp-keepalive (B): generates macOS .app bundle and Linux .desktop launcher in isolated homeDir', async () => {
+  const fakeHome = makeTempDir();
+  const fakeApp = path.join(fakeHome, 'FakeAntigravity.app');
+  fs.mkdirSync(path.join(fakeApp, 'Contents', 'Resources'), { recursive: true });
+  fs.writeFileSync(path.join(fakeApp, 'Contents', 'Resources', 'icon.icns'), 'FAKE_ICNS');
+
+  const beforeMac = getCdpLauncherStatus({ homeDir: fakeHome, platform: 'darwin' });
+  assert.equal(beforeMac.installed, false);
+
+  const macRes = await installCdpLauncher({
+    homeDir: fakeHome,
+    platform: 'darwin',
+    port: 9222,
+    sourceAppPath: fakeApp,
+    skipLsRegister: true,
+  });
+  assert.equal(macRes.ok, true);
+  assert.equal(macRes.installed, true);
+  assert.equal(fs.existsSync(path.join(macRes.path, 'Contents', 'Info.plist')), true);
+  assert.equal(fs.existsSync(path.join(macRes.path, 'Contents', 'Resources', 'icon.icns')), true);
+  const execScript = fs.readFileSync(path.join(macRes.path, 'Contents', 'MacOS', 'launch-antigravity-cdp'), 'utf8');
+  assert.ok(execScript.includes('--remote-debugging-port=$PORT'));
+
+  const linuxRes = await installCdpLauncher({
+    homeDir: fakeHome,
+    platform: 'linux',
+    env: {},
+    port: 9222,
+  });
+  assert.equal(linuxRes.ok, true);
+  assert.ok(fs.readFileSync(linuxRes.path, 'utf8').includes('--remote-debugging-port=9222'));
+});
+
+test('cdp-keepalive (C): maybeAutoPromptCdpRecovery enforces per-PID lock, cooldown, and disable_auto opt-out', async () => {
+  const tmpData = makeTempDir();
+  let settings = { cdpEnabled: true, cdpAutoPrompt: true };
+  let promptCalls = 0;
+  let relaunchCalls = 0;
+  let clock = 1_000_000;
+
+  // 1) Already connected -> never prompts
+  const rConnected = await maybeAutoPromptCdpRecovery({
+    dataDir: tmpData,
+    now: () => clock,
+    getSettings: () => settings,
+    getCdpStatus: () => ({ state: 'connected', port: 9222 }),
+    getMainPid: async () => 4023,
+    promptUser: async () => {
+      promptCalls += 1;
+      return 'recover';
+    },
+  });
+  assert.equal(rConnected.reason, 'already_connected');
+  assert.equal(promptCalls, 0);
+
+  // 2) Inactive on PID 4023 -> user clicks "本次暂不" -> locks PID 4023 so Sidecar restart never re-prompts
+  const rSkip = await maybeAutoPromptCdpRecovery({
+    dataDir: tmpData,
+    now: () => clock,
+    getSettings: () => settings,
+    getCdpStatus: () => ({ state: 'inactive', port: 0 }),
+    getMainPid: async () => 4023,
+    promptUser: async () => {
+      promptCalls += 1;
+      return 'skip';
+    },
+  });
+  assert.equal(rSkip.action, 'dismissed');
+  assert.equal(promptCalls, 1);
+
+  const rSamePid = await maybeAutoPromptCdpRecovery({
+    dataDir: tmpData,
+    now: () => clock + 5000,
+    getSettings: () => settings,
+    getCdpStatus: () => ({ state: 'inactive', port: 0 }),
+    getMainPid: async () => 4023,
+    promptUser: async () => {
+      promptCalls += 1;
+      return 'recover';
+    },
+  });
+  assert.equal(rSamePid.reason, 'already_prompted_for_pid');
+  assert.equal(promptCalls, 1);
+
+  // 3) New Antigravity PID 8888 after update -> user clicks "立即恢复" -> triggers relaunch & sets 60s cooldown
+  const rRecover = await maybeAutoPromptCdpRecovery({
+    dataDir: tmpData,
+    now: () => clock + 10_000,
+    getSettings: () => settings,
+    getCdpStatus: () => ({ state: 'inactive', port: 0 }),
+    getMainPid: async () => 8888,
+    promptUser: async () => {
+      promptCalls += 1;
+      return 'recover';
+    },
+    triggerRelaunch: async () => {
+      relaunchCalls += 1;
+      return { ok: true, relaunching: true };
+    },
+  });
+  assert.equal(rRecover.action, 'relaunching');
+  assert.equal(relaunchCalls, 1);
+
+  // 4) New PID 9999 -> user clicks "不再自动提示" -> updates cdpAutoPrompt=false
+  const rDisable = await maybeAutoPromptCdpRecovery({
+    dataDir: tmpData,
+    now: () => clock + 120_000,
+    getSettings: () => settings,
+    updateSettings: (patch) => {
+      settings = { ...settings, ...patch };
+    },
+    getCdpStatus: () => ({ state: 'inactive', port: 0 }),
+    getMainPid: async () => 9999,
+    promptUser: async () => 'disable_auto',
+  });
+  assert.equal(rDisable.action, 'disabled_auto');
+  assert.equal(settings.cdpAutoPrompt, false);
+});
+
+test('cdp-keepalive (A): Workbench /api/cdp/relaunch, /api/cdp/install-launcher, and detached spawn work end-to-end', async () => {
+  const tmpData = makeTempDir();
+  const fakeHome = makeTempDir();
+  const rootDir = fileURLToPath(new URL('..', import.meta.url));
+  const spawned = [];
+
+  const relRes = relaunchWithCdp({
+    port: 9222,
+    pluginRoot: rootDir,
+    dataDir: tmpData,
+    platform: 'darwin',
+    spawnImpl: (cmd, args, opts) => {
+      spawned.push({ cmd, args, opts });
+      return { unref() {} };
+    },
+  });
+  assert.equal(relRes.ok, true);
+  assert.equal(spawned.length, 1);
+  assert.equal(spawned[0].opts.detached, true);
+  assert.equal(spawned[0].opts.stdio, 'ignore');
+
+  let relaunchTriggered = 0;
+  const handlers = createWorkbenchHandlers({
+    dataDir: tmpData,
+    allowDshFallback: false,
+    getLauncherStatus: () => getCdpLauncherStatus({ homeDir: fakeHome, platform: 'darwin' }),
+    installLauncher: () => installCdpLauncher({ homeDir: fakeHome, platform: 'darwin', skipLsRegister: true }),
+    relaunchCdp: () => {
+      relaunchTriggered += 1;
+      return { ok: true, relaunching: true, port: 9222 };
+    },
+  });
+  const server = http.createServer(attachHttpRouter(handlers));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+
+  try {
+    const st0 = await (await fetch(`http://127.0.0.1:${port}/api/state?verify=0&overview=0`)).json();
+    assert.equal(st0.cdp.launcher.installed, false);
+    assert.equal(st0.settings.cdpAutoPrompt, true);
+
+    const inst = await (
+      await fetch(`http://127.0.0.1:${port}/api/cdp/install-launcher`, {
+        method: 'POST',
+        headers: { origin: `http://127.0.0.1:${port}`, 'content-type': 'application/json' },
+        body: '{}',
+      })
+    ).json();
+    assert.equal(inst.ok, true);
+    assert.equal(inst.launcher.installed, true);
+
+    const rel = await (
+      await fetch(`http://127.0.0.1:${port}/api/cdp/relaunch`, {
+        method: 'POST',
+        headers: { origin: `http://127.0.0.1:${port}`, 'content-type': 'application/json' },
+        body: '{}',
+      })
+    ).json();
+    assert.equal(rel.ok, true);
+    assert.equal(relaunchTriggered, 1);
+
+    const stUpdated = await (
+      await fetch(`http://127.0.0.1:${port}/api/settings`, {
+        method: 'POST',
+        headers: { origin: `http://127.0.0.1:${port}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ cdpAutoPrompt: false }),
+      })
+    ).json();
+    assert.equal(stUpdated.settings.cdpAutoPrompt, false);
+  } finally {
+    server.close();
+  }
 });

@@ -89,11 +89,18 @@ bash install.sh        # Windows 执行: powershell -ExecutionPolicy Bypass -Fil
 
 ---
 
-## 开启输入框左下角常驻 GitHub 按钮（可选 CDP 增强）
+## 开启输入框左下角常驻 GitHub 按钮（免敲命令 · 三重常驻与更新自愈）
 
-未开启本地调试端口时，右侧辅助栏「**GitHub 工作台**」与对话内 **`/github` 选库卡片**均 **100% 正常可用**。若希望同时拥有原版 `dsh-github-connect` 输入框左下角 `+` 号旁常驻 `🐙` 按钮与原地弹窗（不修改 Antigravity 应用本体）：
+本插件**绝不修改 `Antigravity.app` 应用本体与签名**。未开启本地调试端口时，右侧「**GitHub 工作台**」与对话内 **`/github` 卡片**仍 100% 可用；同时内置三道免敲命令机制让左下角 `🐙` 按钮常驻在线：
 
-- **macOS / Linux（支持 `--restart` 优雅重启）**：
+1. **日常零重启直开（专属启动器）**：安装时自动生成复用官方图标的轻量启动器（macOS：`~/Applications/Antigravity (CDP).app`，Windows：`开始菜单 / Antigravity (CDP).lnk`，Linux：`~/.local/share/applications/antigravity-cdp.desktop`），拖入程序坞（Dock）或桌面后，日常点击即天然自带 `:9222` 左下角按钮（0 次额外重启）。
+2. **版本更新后自动弹窗一键自愈**：当客户端完成版本升级自动重启导致未带 `:9222` 端口时，后台 Sidecar 会弹出一次原生确认框（同一主进程 PID 内仅询问 1 次，20s 超时自动收起），点击 **「立即恢复」** 2 秒优雅重启满血恢复（可在工作台 `⚙` 设置中随时开关）。
+3. **工作台内嵌「⚡ 一键重启挂载」按钮**：随时可在右侧「GitHub 工作台」点击 **「⚡ 一键重启挂载左下角按钮」** 或一键生成/定位专属启动器，彻底告别手动打开终端。
+
+<details>
+<summary>命令行手动重启方式（可选备用）</summary>
+
+- **macOS / Linux**：
   ```sh
   sh ~/.gemini/config/plugins/github-connect/scripts/launch-with-cdp.sh --restart
   ```
@@ -101,6 +108,7 @@ bash install.sh        # Windows 执行: powershell -ExecutionPolicy Bypass -Fil
   ```powershell
   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\github-connect\scripts\launch-with-cdp.ps1" -Restart
   ```
+</details>
 
 ---
 

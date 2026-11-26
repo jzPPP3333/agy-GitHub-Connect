@@ -121,12 +121,31 @@ function schedulePoll(clientId, deviceCode, intervalSec) {
   }, waitMs);
 }
 
+function renderCdpBanner() {
+  if (!state || state.settings?.cdpEnabled === false || state.cdp?.state === 'connected') return '';
+  const launcher = state.cdp?.launcher || {};
+  const launcherBtn = launcher.installed
+    ? `<button class="wb-btn" id="btnRevealLauncher">📂 定位专属启动器 (${esc(launcher.label || 'Antigravity CDP')})</button>`
+    : `<button class="wb-btn" id="btnInstallLauncher">🚀 生成 Dock 专属启动器（日常 0 重启）</button>`;
+  return `
+    <div class="wb-cdp-banner">
+      <div class="wb-cdp-banner-title">⚠ 本次启动未挂载左下角 🐙 GitHub 按钮（如刚完成客户端更新或从原版图标启动）</div>
+      <div class="wb-sub">无需打开终端敲命令，点击下方即可 2 秒优雅重启恢复；生成专属启动器放进程序坞后日常点开直接生效。</div>
+      <div class="wb-cdp-actions">
+        <button class="wb-btn primary" id="btnCdpRelaunch">⚡ 一键重启挂载左下角按钮</button>
+        ${launcherBtn}
+      </div>
+    </div>
+  `;
+}
+
 function renderSettingsCard() {
   if (!showSettings || !state) return '';
   const cdp = state.cdp || {};
+  const launcher = cdp.launcher || {};
   const cdpLabel = cdp.state === 'connected'
     ? `🟢 左下角按钮已挂载 (${cdp.attachedPages} 窗口 · 端口 ${cdp.port})`
-    : `⚪ 左下角按钮待机（当前使用纯官方面板与卡片；如需输入框左下角按钮请用 launch-with-cdp 启动）`;
+    : `⚪ 左下角按钮待机（当前窗口未开启 :9222 调试端口；可点下方一键重启挂载）`;
 
   return `
     <div class="wb-card">
@@ -145,8 +164,20 @@ function renderSettingsCard() {
           启用输入框左下角常驻 GitHub 按钮（CDP 双模增强）
         </label>
       </div>
+      <div class="wb-row">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
+          <input type="checkbox" id="chkCdpAutoPrompt" ${state.settings?.cdpAutoPrompt !== false ? 'checked' : ''} />
+          版本更新 / 未带端口启动时自动弹窗询问一键恢复（单次运行仅提示 1 次）
+        </label>
+      </div>
       <div class="wb-sub">${esc(cdpLabel)}</div>
-      ${cdp.state !== 'connected' && cdp.launchHint ? `<div style="display:flex;gap:6px;align-items:center;"><code style="font-size:10.5px;background:var(--card2);padding:4px 7px;border-radius:6px;flex:1;overflow-x:auto;">${esc(cdp.launchHint)}</code><button class="wb-btn" id="btnCopyCdpCmd">复制命令</button></div>` : ''}
+      <div class="wb-cdp-actions">
+        ${cdp.state !== 'connected' ? `<button class="wb-btn primary" id="btnCdpRelaunchSettings">⚡ 一键重启挂载 (:9222)</button>` : ''}
+        <button class="wb-btn" id="btnInstallLauncherSettings">${launcher.installed ? '↻ 重新生成专属启动器' : '🚀 生成 Dock 专属启动器'}</button>
+        ${launcher.installed ? `<button class="wb-btn" id="btnRevealLauncherSettings">📂 定位启动器</button>` : ''}
+        ${cdp.state !== 'connected' && cdp.launchHint ? `<button class="wb-btn" id="btnCopyCdpCmd">复制命令行</button>` : ''}
+      </div>
+      ${launcher.hint ? `<div class="wb-sub">启动器路径：<code>${esc(launcher.label || '')}</code> — ${esc(launcher.hint)}</div>` : ''}
     </div>
   `;
 }
@@ -232,6 +263,7 @@ function render() {
             <button class="wb-btn danger ${confirmDisconnect ? 'confirm' : ''}" style="padding:4px 9px;font-size:11px;" id="btnDisconnect">${confirmDisconnect ? '确认注销账号' : '注销本机保存的账号'}</button>
           </div>
         </div>
+        ${renderCdpBanner()}
         ${renderSettingsCard()}
       `;
       bindEvents();
@@ -260,6 +292,7 @@ function render() {
         </div>
         ${formHtml}
       </div>
+      ${renderCdpBanner()}
       ${renderSettingsCard()}
     `;
     bindEvents();
@@ -364,6 +397,7 @@ function render() {
       </div>
     </div>
 
+    ${renderCdpBanner()}
     ${renderSettingsCard()}
 
     <div class="wb-card">
@@ -458,6 +492,60 @@ function bindEvents() {
     }
     render();
   });
+
+  document.getElementById('chkCdpAutoPrompt')?.addEventListener('change', async (e) => {
+    try {
+      state = await api('/api/settings', withWs({ cdpAutoPrompt: e.target.checked }));
+      errorMsg = '';
+      toast(e.target.checked ? '已开启更新后未带端口自动询问恢复' : '已关闭启动自动询问');
+    } catch (err) {
+      errorMsg = err.message || '更新设置失败';
+      toast(errorMsg);
+    }
+    render();
+  });
+
+  const handleCdpRelaunch = async () => {
+    toast('⚡ 正在优雅重启并挂载左下角按钮 (约 2 秒)…');
+    try {
+      const res = await api('/api/cdp/relaunch', {});
+      if (!res.ok) throw new Error(res.error || '触发重启失败');
+    } catch (err) {
+      errorMsg = err.message || '触发重启失败';
+      toast(errorMsg);
+      render();
+    }
+  };
+  document.getElementById('btnCdpRelaunch')?.addEventListener('click', handleCdpRelaunch);
+  document.getElementById('btnCdpRelaunchSettings')?.addEventListener('click', handleCdpRelaunch);
+
+  const handleInstallLauncher = async () => {
+    toast('正在生成专属 CDP 启动器…');
+    try {
+      const res = await api('/api/cdp/install-launcher', {});
+      if (!res.ok) throw new Error(res.error || '生成启动器失败');
+      if (state.cdp) state.cdp.launcher = res.launcher;
+      toast(`✓ 已生成 ${res.launcher?.label || '专属启动器'}`);
+    } catch (err) {
+      errorMsg = err.message || '生成启动器失败';
+      toast(errorMsg);
+    }
+    render();
+  };
+  document.getElementById('btnInstallLauncher')?.addEventListener('click', handleInstallLauncher);
+  document.getElementById('btnInstallLauncherSettings')?.addEventListener('click', handleInstallLauncher);
+
+  const handleRevealLauncher = async () => {
+    try {
+      const res = await api('/api/cdp/reveal-launcher', {});
+      if (!res.ok) throw new Error(res.error || '定位启动器失败');
+      toast('📂 已在系统文件管理器定位专属启动器，可拖入程序坞/桌面');
+    } catch (err) {
+      toast(err.message || '定位启动器失败');
+    }
+  };
+  document.getElementById('btnRevealLauncher')?.addEventListener('click', handleRevealLauncher);
+  document.getElementById('btnRevealLauncherSettings')?.addEventListener('click', handleRevealLauncher);
 
   document.getElementById('btnCopyCdpCmd')?.addEventListener('click', async () => {
     if (await copyText(state.cdp?.launchHint || '')) {
