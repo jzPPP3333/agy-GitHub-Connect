@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>agyConnect · GitHub 连接与选库卡片</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: var(--color-background-secondary, #141720);
+    --bg2: var(--color-background-primary, #0c0e14);
+    --border: var(--color-border-primary, rgba(255, 255, 255, 0.12));
+    --text: var(--color-text-primary, #e6edf3);
+    --muted: var(--color-text-secondary, #8b949e);
+    --accent: #4d6bfe;
+    --green: #3fb950;
+    --warn: #d29922;
+    --danger: #f85149;
+    --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: var(--color-background-secondary, #f6f8fa);
+    --bg2: var(--color-background-primary, #ffffff);
+    --border: var(--color-border-primary, rgba(31, 35, 40, 0.14));
+    --text: var(--color-text-primary, #1f2328);
+    --muted: var(--color-text-secondary, #57606a);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12.5px;
+    line-height: 1.45;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 26px; padding: 0 10px 0 8px; border-radius: 999px;
+    background: rgba(63, 185, 80, 0.13); border: 1px solid rgba(63, 185, 80, 0.42);
+    font-weight: 600; font-size: 12px;
+  }
+  .pill.off { background: var(--bg2); border-color: var(--border); color: var(--muted); }
+  .avatar { width: 17px; height: 17px; border-radius: 50%; }
+  .dot { width: 6.5px; height: 6.5px; border-radius: 50%; background: #6e7681; }
+  .dot.on { background: var(--green); box-shadow: 0 0 6px rgba(63, 185, 80, 0.75); }
+  .badge { font-size: 10.5px; padding: 1.5px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .badge.ok { color: var(--green); border-color: rgba(63, 185, 80, 0.4); }
+  .badge.warn { color: var(--warn); border-color: rgba(210, 153, 34, 0.45); }
+
+  .picker-grid { display: grid; grid-template-columns: 0.75fr 1.25fr auto auto; gap: 6px; align-items: center; }
+  @media (max-width: 560px) {
+    .picker-grid { grid-template-columns: 1fr auto; }
+    .picker-grid .span-full { grid-column: 1 / -1; }
+  }
+  .input, .select {
+    background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 6px 9px; font: inherit; font-size: 12px; outline: none; min-width: 0;
+  }
+  .input:focus, .select:focus { border-color: var(--accent); }
+  .btn {
+    border: 1px solid var(--border); background: var(--bg2); color: var(--text);
+    border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.gh-fast {
+    width: 100%; background: rgba(63, 185, 80, 0.16); border-color: rgba(63, 185, 80, 0.5); color: #3fb950;
+  }
+  .btn.danger { border-color: rgba(248, 81, 73, 0.45); color: var(--danger); background: transparent; padding: 3px 8px; font-size: 11px; }
+  .btn.danger.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+  .chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    border-radius: 7px; padding: 2px 8px; font: inherit; font-size: 11px; cursor: pointer;
+  }
+  .chip.active { background: rgba(77, 107, 254, 0.18); border-color: var(--accent); color: var(--text); font-weight: 600; }
+
+  .tabs { display: flex; gap: 4px; background: var(--bg2); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+  .tab {
+    flex: 1; border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 11.5px; font-weight: 600; padding: 4.5px 8px; border-radius: 6px; cursor: pointer;
+  }
+  .tab.active { background: var(--text); color: var(--bg2); }
+
+  .code-box {
+    font-family: var(--mono); font-size: 18px; font-weight: 700; letter-spacing: 4px;
+    padding: 6px 12px; border-radius: 8px; background: var(--bg2); border: 1px dashed var(--accent); text-align: center;
+  }
+  .pr-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(63, 185, 80, 0.11); border: 1px solid rgba(63, 185, 80, 0.36);
+    border-radius: 8px; padding: 5px 9px; font-size: 11.5px;
+  }
+  .mini-list { display: flex; flex-direction: column; gap: 4px; }
+  .mini-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4px 8px; border-radius: 6px; background: var(--bg2); border: 1px solid var(--border); font-size: 11px;
+  }
+  .mini-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg { font-size: 11px; color: var(--muted); }
+  .msg.ok { color: var(--green); }
+  .msg.err { color: var(--danger); }
+  .link { color: var(--accent); background: none; border: 0; font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div id="root" class="card">
+  <div class="msg">正在加载 GitHub 连接状态…</div>
+</div>
+
+<script>
+(() => {
+  const OCTO = 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z';
+
+  let reqId = 1;
+  const pending = new Map();
+  let hostCapabilities = {};
+  let state = null;
+  let authTab = 'device';
+  let filterKw = '';
+  let statusMsg = '';
+  let statusKind = '';
+  let deviceFlow = null;
+  let pollTimer = null;
+  let confirmDisconnect = false;
+  let showOverview = false;
+  let lastHeight = 0;
+  let activeConvId = '';
+
+  function rpc(method, params = {}) {
+    const id = reqId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+    });
+  }
+
+  function notify(method, params = {}) {
+    window.parent.postMessage({ jsonrpc: '2.0', method, params }, '*');
+  }
+
+  function callTool(name, args = {}) {
+    const merged = activeConvId ? { conversation_id: activeConvId, ...args } : args;
+    return rpc('tools/call', { name, arguments: merged });
+  }
+
+  function reportSize() {
+    requestAnimationFrame(() => {
+      const root = document.getElementById('root');
+      if (!root) return;
+      const h = Math.min(540, Math.max(92, Math.ceil(root.getBoundingClientRect().height)));
+      if (h !== lastHeight) {
+        lastHeight = h;
+        notify('ui/notifications/size-changed', { height: h });
+      }
+    });
+  }
+
+  function applyTheme(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) document.documentElement.setAttribute('data-theme', ctx.theme === 'light' ? 'light' : 'dark');
+    const vars = ctx.styles?.variables;
+    if (vars && typeof vars === 'object') {
+      for (const [k, v] of Object.entries(vars)) {
+        if (typeof v === 'string') document.documentElement.style.setProperty(k, v);
+      }
+    }
+  }
+
+  function openExternal(url) {
+    if (hostCapabilities?.openLinks) {
+      rpc('ui/open-link', { url }).catch(() => window.open(url, '_blank', 'noopener'));
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  }
+
+  async function attachRepoPill(repo, branch, silent = false) {
+    if (!repo || !hostCapabilities?.updateModelContext) return;
+    const br = branch || 'main';
+    const uri = `github://repo/${encodeURIComponent(repo)}@${encodeURIComponent(br)}`;
+    try {
+      await rpc('ui/update-model-context', {
+        content: [
+          {
+            type: 'text',
+            text: `[Session GitHub Target] Repository: ${repo} (branch: ${br}). Use github_api (/repos/${repo}/...) or github_repo_overview for REST API / PR / Issue / Actions, and native git or gh -R ${repo} (permissioned-github) for local clone/fetch/push.`,
+          },
+          {
+            type: 'resource_link',
+            uri,
+            name: `🐙 ${repo} · ${br}`,
+            mimeType: 'application/json',
+          },
+        ],
+      });
+      if (!silent) {
+        statusMsg = `📌 已为当前会话挂入胶囊：${repo} · ${br}`;
+        statusKind = 'ok';
+        render();
+      }
+    } catch {
+      /* ignore if surface lacks updateModelContext */
+    }
+  }
+
+  async function sendChatPrompt(text) {
+    if (!hostCapabilities?.message) {
+      statusMsg = '当前视图不支持直接发消息，请在聊天框输入';
+      statusKind = 'err';
+      render();
+      return;
+    }
+    try {
+      await rpc('ui/message', { role: 'user', content: [{ type: 'text', text }] });
+      statusMsg = '✓ 已发送到当前对话';
+      statusKind = 'ok';
+      render();
+    } catch (e) {
+      statusMsg = e?.message || '发送失败';
+      statusKind = 'err';
+      render();
+    }
+  }
+
+  function copyText(text) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function octoSvg(size = 14) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor" style="flex-shrink:0"><path d="${OCTO}"/></svg>`;
+  }
+
+  function render() {
+    const root = document.getElementById('root');
+    if (!state) {
+      root.innerHTML = `<div class="msg">正在加载 GitHub 连接状态…</div>`;
+      reportSize();
+      return;
+    }
+
+    const netLabel = state.network?.resolvedProxy ? `代理: ${state.network.resolvedProxy}` : (state.network?.systemCaLoaded ? 'CA 就绪' : '直连');
+
+    if (!state.connected) {
+      const ghBtn = state.ghCliAvailable
+        ? `<button class="btn gh-fast" id="btnGhCli">⚡ 检测到本机已登录 gh CLI (@${esc(state.ghCliLogin)}) · 一键免密连接</button>`
+        : '';
+
+      let tabBody = '';
+      if (authTab === 'device') {
+        if (deviceFlow) {
+          tabBody = `
+            <div class="msg">在 GitHub 授权页输入以下验证码（正在自动轮询授权结果…）：</div>
+            <div class="code-box">${esc(deviceFlow.userCode)}</div>
+            <div class="row">
+              <button class="link" data-url="${esc(deviceFlow.verificationUri)}">${esc(deviceFlow.verificationUri)}</button>
+              <div style="display:flex;gap:6px;">
+                <button class="btn" id="btnCopyCode">复制验证码</button>
+                <button class="btn" id="btnCancelDevice">取消</button>
+              </div>
+            </div>
+          `;
+        } else {
+          tabBody = `
+            <div style="display:flex;gap:6px;">
+              <input class="input" style="flex:1.2;" id="inpClientId" placeholder="GitHub OAuth App Client ID (Ov23… / 20位hex / Iv1.xxx)" value="${esc(state.clientId || '')}" />
+              <input class="input" style="flex:0.8;" id="inpScopes" placeholder="scopes" value="repo gist read:org workflow" />
+              <button class="btn primary" id="btnStartDevice">开始连接</button>
+            </div>
+            <div class="row">
+              <button class="link" data-url="https://github.com/settings/developers">去创建 OAuth App（无需填回调地址）</button>
+              <span class="msg">${esc(netLabel)}</span>
+            </div>
+          `;
+        }
+      } else {
+        tabBody = `
+          <div style="display:flex;gap:6px;">
+            <input class="input" style="flex:1;" type="password" id="inpPat" placeholder="粘贴 Fine-grained PAT (github_pat_… 或 ghp_…)" autocomplete="new-password" />
+            <button class="btn primary" id="btnSavePat">保存并验证</button>
+          </div>
+          <div class="row">
+            <button class="link" data-url="https://github.com/settings/personal-access-tokens/new">创建 Fine-grained Token</button>
+            <span class="msg">0600 隔离保存 · ${esc(netLabel)}</span>
+          </div>
+        `;
+      }
+
+      if (state.accountSaved) {
+        root.innerHTML = `
+          <div class="row">
+            <span class="pill off"><span class="dot"></span>${octoSvg(13)}<span>@${esc(state.savedLogin)} · 本会话未启用</span></span>
+            <span class="badge">${esc(netLabel)}</span>
+          </div>
+          <button class="btn primary" style="width:100%;" id="btnEnableSession">🟢 在本会话开启连接（仅连接账号 @${esc(state.savedLogin)}）</button>
+          ${state.suggestedWorkspaceRepo ? `<button class="btn gh-fast" id="btnEnableWsRepo">📦 在本会话开启并绑定工作区仓（${esc(state.suggestedWorkspaceRepo)}）</button>` : ''}
+          ${statusMsg ? `<div class="msg ${statusKind}">${esc(statusMsg)}</div>` : ''}
+        `;
+        bindEvents();
+        reportSize();
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="row">
+          <span class="pill off"><span class="dot"></span>${octoSvg(13)}<span>GitHub 未连接</span></span>
+          <span class="badge">${esc(netLabel)}</span>
+        </div>
+        ${state.invalidated ? `<div class="msg err">原连接已失效（${esc(state.message || '401')}），请重新授权</div>` : ''}
+        ${ghBtn}
+        <div class="tabs">
+          <button class="tab ${authTab === 'device' ? 'active' : ''}" data-tab="device">设备流登录（推荐）</button>
+          <button class="tab ${authTab === 'pat' ? 'active' : ''}" data-tab="pat">粘贴 Token</button>
+        </div>
+        ${tabBody}
+        ${statusMsg ? `<div class="msg ${statusKind}">${esc(statusMsg)}</div>` : ''}
+      `;
+      bindEvents();
+      reportSize();
+      return;
+    }
+
+    // Connected View
+    const repos = (state.repos || []).filter((r) => {
+      if (!filterKw) return true;
+      const kw = filterKw.toLowerCase();
+      return r.fullName.toLowerCase().includes(kw) || (r.description || '').toLowerCase().includes(kw);
+    });
+    const unboundOpt = `<option value="" ${!state.selectedRepo ? 'selected' : ''}>🌐 不绑定特定仓库（仅连接账号 · 全局可用）</option>`;
+    const repoOpts = unboundOpt + repos.map((r) => `<option value="${esc(r.fullName)}" ${r.fullName === state.selectedRepo ? 'selected' : ''}>${r.private ? '🔒 ' : ''}${esc(r.fullName)}</option>`).join('');
+    const branchOpts = (state.branches || ['main'])
+      .map((b) => `<option value="${esc(b)}" ${b === state.selectedBranch ? 'selected' : ''}>${esc(b)}</option>`)
+      .join('');
+
+    const verifyBadge = state.verified === false
+      ? `<span class="badge warn" title="${esc(state.message || '')}">⚠ 离线保留令牌</span>`
+      : `<span class="badge ok">✓ 已在线校验</span>`;
+
+    const gitAheadHtml = state.gitAhead?.canProposePr && hostCapabilities?.message
+      ? `<div class="pr-bar">
+           <span>🌿 本地分支 <b>${esc(state.gitAhead.branch)}</b> 领先 ${state.gitAhead.aheadCount} 个提交</span>
+           <button class="btn primary" style="padding:3px 8px;font-size:11px;" id="btnCreatePr">一键让 AI 创建 PR</button>
+         </div>`
+      : '';
+
+    const pulls = state.overview?.pulls || [];
+    const issues = state.overview?.issues || [];
+    const overviewHtml = showOverview
+      ? `<div class="mini-list">
+           ${pulls.slice(0, 3).map((pr) => `
+             <div class="mini-item">
+               <span class="mini-title">🟢 PR #${pr.number} · ${esc(pr.title)}</span>
+               ${hostCapabilities?.message ? `<button class="btn" style="padding:2px 7px;font-size:10.5px;" data-prompt="请使用 github_api 审查仓库 ${esc(state.selectedRepo)} 的 PR #${pr.number}（${esc(pr.title)}）并给出修改建议">AI 审查</button>` : ''}
+             </div>`).join('')}
+           ${issues.slice(0, 2).map((it) => `
+             <div class="mini-item">
+               <span class="mini-title">🟣 Issue #${it.number} · ${esc(it.title)}</span>
+               ${hostCapabilities?.message ? `<button class="btn" style="padding:2px 7px;font-size:10.5px;" data-prompt="请读取仓库 ${esc(state.selectedRepo)} 的 Issue #${it.number}（${esc(it.title)}）并帮我分析解决方案">交由 AI 处理</button>` : ''}
+             </div>`).join('')}
+           ${pulls.length === 0 && issues.length === 0 ? `<div class="msg">当前仓库暂无未关闭的 PR 或 Issue</div>` : ''}
+         </div>`
+      : '';
+
+    root.innerHTML = `
+      <div class="row">
+        <span class="pill">
+          <span class="dot on"></span>
+          ${state.avatarUrl ? `<img class="avatar" src="${esc(state.avatarUrl)}" alt="" />` : octoSvg(13)}
+          <span>@${esc(state.login)}</span>
+        </span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${verifyBadge}
+          <span class="badge">${esc(netLabel)}</span>
+          <button class="btn" style="padding:3px 8px;font-size:11px;" id="btnDisableSession">断开本会话</button>
+          <button class="btn danger ${confirmDisconnect ? 'confirm' : ''}" id="btnDisconnect">${confirmDisconnect ? '确认注销' : '注销'}</button>
+        </div>
+      </div>
+
+      <div class="picker-grid">
+        <input class="input span-full" id="inpFilter" placeholder="可选：搜索为当前会话绑定默认仓库（默认不绑定）…" value="${esc(filterKw)}" spellcheck="false" />
+        <select class="select" id="selRepo">${repoOpts}</select>
+        ${state.selectedRepo ? `<select class="select" id="selBranch">${branchOpts}</select>` : ''}
+        ${state.selectedRepo ? `<button class="btn primary span-full" id="btnPinPill">📌 挂入胶囊</button>` : ''}
+      </div>
+
+      <div class="row">
+        <div class="chips">
+          <button class="chip ${!state.selectedRepo ? 'active' : ''}" data-quick-repo="">🌐 仅连接账号</button>
+          ${(state.recentRepos || []).map((r) => `<button class="chip ${r === state.selectedRepo ? 'active' : ''}" data-quick-repo="${esc(r)}">${esc(r.split('/')[1] || r)}</button>`).join('')}
+        </div>
+        ${state.selectedRepo ? `<button class="link" id="btnToggleOv">${showOverview ? '收起 PR/Issue 速览 ▲' : `展开 PR/Issue (${pulls.length + issues.length}) ▼`}</button>` : `<span class="msg ok">✓ 仅连接账号模式（AI 可访问全部仓库）</span>`}
+      </div>
+
+      ${gitAheadHtml}
+      ${overviewHtml}
+      ${statusMsg ? `<div class="msg ${statusKind}">${esc(statusMsg)}</div>` : ''}
+    `;
+
+    bindEvents();
+    reportSize();
+  }
+
+  function stopPoll() {
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  function schedulePoll(clientId, deviceCode, intervalSec) {
+    stopPoll();
+    const waitMs = Math.max(2000, (intervalSec || 5) * 1000);
+    pollTimer = setTimeout(async () => {
+      try {
+        const res = await callTool('app_device_poll', { clientId, deviceCode });
+        const d = res?.structuredContent || {};
+        if (d.status === 'authorized' && d.card) {
+          stopPoll();
+          deviceFlow = null;
+          state = d.card;
+          statusMsg = `✓ 已连接 @${state.login}`;
+          statusKind = 'ok';
+          render();
+          await attachRepoPill(state.selectedRepo, state.selectedBranch, true);
+          return;
+        }
+        if (d.status === 'expired' || d.status === 'denied' || d.status === 'error') {
+          stopPoll();
+          deviceFlow = null;
+          statusMsg = d.message || '设备流授权中止';
+          statusKind = 'err';
+          render();
+          return;
+        }
+        const nextSec = d.slowDown ? Math.min((intervalSec || 5) + 5, 15) : (intervalSec || 5);
+        schedulePoll(clientId, deviceCode, nextSec);
+      } catch {
+        schedulePoll(clientId, deviceCode, intervalSec);
+      }
+    }, waitMs);
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('[data-tab]').forEach((b) => {
+      b.onclick = () => { authTab = b.dataset.tab; statusMsg = ''; render(); };
+    });
+    document.querySelectorAll('[data-url]').forEach((b) => {
+      b.onclick = () => openExternal(b.dataset.url);
+    });
+    document.querySelectorAll('[data-quick-repo]').forEach((b) => {
+      b.onclick = () => switchRepo(b.dataset.quickRepo, '');
+    });
+    document.querySelectorAll('[data-prompt]').forEach((b) => {
+      b.onclick = () => sendChatPrompt(b.dataset.prompt);
+    });
+
+    const ghBtn = document.getElementById('btnGhCli');
+    if (ghBtn) {
+      ghBtn.onclick = async () => {
+        ghBtn.disabled = true;
+        statusMsg = '正在复用本机 gh CLI 连接…';
+        statusKind = '';
+        render();
+        try {
+          const res = await callTool('app_connect_gh_cli', {});
+          const sc = res?.structuredContent;
+          if (res?.isError || sc?.error) {
+            statusMsg = sc?.error || '连接失败';
+            statusKind = 'err';
+          } else if (sc) {
+            state = sc;
+            statusMsg = `✓ 已免密连接 @${state.login}`;
+            statusKind = 'ok';
+            await attachRepoPill(state.selectedRepo, state.selectedBranch, true);
+          }
+        } catch (err) {
+          statusMsg = err?.message || '连接失败';
+          statusKind = 'err';
+        }
+        render();
+      };
+    }
+
+    const startDevBtn = document.getElementById('btnStartDevice');
+    if (startDevBtn) {
+      startDevBtn.onclick = async () => {
+        const cid = document.getElementById('inpClientId')?.value.trim() || '';
+        const scopes = document.getElementById('inpScopes')?.value.trim() || '';
+        startDevBtn.disabled = true;
+        try {
+          const res = await callTool('app_device_start', { clientId: cid, scopes });
+          const sc = res?.structuredContent || {};
+          if (res?.isError || sc.error) {
+            statusMsg = sc.error || '发起设备流失败';
+            statusKind = 'err';
+            render();
+            return;
+          }
+          deviceFlow = sc;
+          statusMsg = '';
+          openExternal(sc.verificationUri);
+          render();
+          schedulePoll(cid, sc.deviceCode, sc.interval);
+        } catch (err) {
+          statusMsg = err?.message || '发起设备流失败';
+          statusKind = 'err';
+          render();
+        }
+      };
+    }
+
+    const copyBtn = document.getElementById('btnCopyCode');
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        if (await copyText(deviceFlow?.userCode || '')) {
+          statusMsg = '✓ 已复制验证码';
+          statusKind = 'ok';
+          render();
+        }
+      };
+    }
+
+    const cancelDev = document.getElementById('btnCancelDevice');
+    if (cancelDev) {
+      cancelDev.onclick = () => { stopPoll(); deviceFlow = null; render(); };
+    }
+
+    const patBtn = document.getElementById('btnSavePat');
+    if (patBtn) {
+      patBtn.onclick = async () => {
+        const token = document.getElementById('inpPat')?.value || '';
+        patBtn.disabled = true;
+        statusMsg = '正在向 GitHub 在线验证 Token…';
+        statusKind = '';
+        render();
+        try {
+          const res = await callTool('app_save_pat', { token });
+          const sc = res?.structuredContent || {};
+          if (res?.isError || sc.error) {
+            statusMsg = sc.error || 'Token 验证失败';
+            statusKind = 'err';
+          } else {
+            state = sc;
+            statusMsg = `✓ 已验证并连接 @${state.login}`;
+            statusKind = 'ok';
+            await attachRepoPill(state.selectedRepo, state.selectedBranch, true);
+          }
+        } catch (err) {
+          statusMsg = err?.message || 'Token 验证失败';
+          statusKind = 'err';
+        }
+        render();
+      };
+    }
+
+    document.getElementById('btnEnableSession')?.addEventListener('click', async () => {
+      try {
+        const res = await callTool('app_enable_session', {});
+        if (res?.structuredContent) state = res.structuredContent;
+        statusMsg = `✓ 已在本会话开启 @${state.login}（仅连接账号）`;
+        statusKind = 'ok';
+      } catch (err) {
+        statusMsg = err?.message || '开启失败';
+        statusKind = 'err';
+      }
+      render();
+    });
+
+    document.getElementById('btnEnableWsRepo')?.addEventListener('click', async () => {
+      if (!state.suggestedWorkspaceRepo) return;
+      await switchRepo(state.suggestedWorkspaceRepo, '');
+    });
+
+    document.getElementById('btnDisableSession')?.addEventListener('click', async () => {
+      try {
+        const res = await callTool('app_disable_session', {});
+        if (res?.structuredContent) state = res.structuredContent;
+        if (hostCapabilities?.updateModelContext) {
+          rpc('ui/update-model-context', { content: [] }).catch(() => {});
+        }
+        statusMsg = '已断开本会话的 GitHub 连接';
+        statusKind = '';
+      } catch (err) {
+        statusMsg = err?.message || '操作失败';
+        statusKind = 'err';
+      }
+      render();
+    });
+
+    const discBtn = document.getElementById('btnDisconnect');
+    if (discBtn) {
+      discBtn.onclick = async () => {
+        if (!confirmDisconnect) {
+          confirmDisconnect = true;
+          render();
+          return;
+        }
+        confirmDisconnect = false;
+        try {
+          const res = await callTool('app_disconnect', {});
+          if (res?.structuredContent) state = res.structuredContent;
+          if (hostCapabilities?.updateModelContext) {
+            rpc('ui/update-model-context', { content: [] }).catch(() => {});
+          }
+          statusMsg = '已断开连接（保留记忆的 Client ID）';
+          statusKind = '';
+        } catch (err) {
+          statusMsg = err?.message || '断开连接失败';
+          statusKind = 'err';
+        }
+        render();
+      };
+    }
+
+    const filterInp = document.getElementById('inpFilter');
+    if (filterInp) {
+      filterInp.oninput = (e) => {
+        filterKw = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const nextInp = document.getElementById('inpFilter');
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(pos, pos); }
+      };
+    }
+
+    const selRepo = document.getElementById('selRepo');
+    if (selRepo) selRepo.onchange = () => switchRepo(selRepo.value, '');
+
+    const selBranch = document.getElementById('selBranch');
+    if (selBranch) selBranch.onchange = () => switchRepo(state.selectedRepo, selBranch.value);
+
+    const pinBtn = document.getElementById('btnPinPill');
+    if (pinBtn) pinBtn.onclick = () => attachRepoPill(state.selectedRepo, state.selectedBranch, false);
+
+    const toggleOv = document.getElementById('btnToggleOv');
+    if (toggleOv) {
+      toggleOv.onclick = async () => {
+        showOverview = !showOverview;
+        if (showOverview && !state.overview) {
+          const res = await callTool('app_get_state', { verifyOnline: false, includeOverview: true });
+          if (res?.structuredContent) state = res.structuredContent;
+        }
+        render();
+      };
+    }
+
+    const prBtn = document.getElementById('btnCreatePr');
+    if (prBtn && state.gitAhead) {
+      prBtn.onclick = () =>
+        sendChatPrompt(
+          `请对比当前本地分支 ${state.gitAhead.branch} 与 ${state.gitAhead.baseBranch} 的改动，推送到远端并通过 github_api 在 ${state.selectedRepo} 上创建 Pull Request。`,
+        );
+    }
+  }
+
+  async function switchRepo(repo, branch) {
+    try {
+      if (!repo) {
+        const res = await callTool('app_unselect_repo', {});
+        if (res?.structuredContent) state = res.structuredContent;
+        if (hostCapabilities?.updateModelContext) {
+          rpc('ui/update-model-context', { content: [] }).catch(() => {});
+        }
+        statusMsg = '✓ 已切回「仅连接账号、不绑定特定仓库」模式';
+        statusKind = 'ok';
+        render();
+        return;
+      }
+      statusMsg = `正在切换至 ${repo}…`;
+      statusKind = '';
+      render();
+      const res = await callTool('app_select_repo', { repo, branch, includeOverview: showOverview });
+      const sc = res?.structuredContent;
+      if (sc && !sc.error) {
+        state = sc;
+        statusMsg = '';
+        render();
+        await attachRepoPill(state.selectedRepo, state.selectedBranch, false);
+      } else {
+        statusMsg = sc?.error || '切换仓库失败';
+        statusKind = 'err';
+        render();
+      }
+    } catch (err) {
+      statusMsg = err?.message || '切换仓库失败';
+      statusKind = 'err';
+      render();
+    }
+  }
+
+  window.addEventListener('message', async (ev) => {
+    const msg = ev.data;
+    if (!msg || msg.jsonrpc !== '2.0') return;
+    if (msg.id !== undefined && pending.has(msg.id)) {
+      const p = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) p.reject(new Error(msg.error.message || 'RPC Error'));
+      else p.resolve(msg.result);
+      return;
+    }
+    if (msg.method === 'ui/notifications/tool-result') {
+      const sc = msg.params?.structuredContent;
+      if (sc) {
+        if (sc.conversationId) activeConvId = sc.conversationId;
+        state = sc;
+        render();
+        if (state.connected && state.selectedRepo) {
+          await attachRepoPill(state.selectedRepo, state.selectedBranch, true);
+        }
+      }
+    } else if (msg.method === 'ui/notifications/host-context-changed') {
+      applyTheme(msg.params);
+    } else if (msg.method === 'ping') {
+      window.parent.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
+    }
+  });
+
+  (async () => {
+    try {
+      const initRes = await rpc('ui/initialize', {
+        protocolVersion: '2025-03-26',
+        appCapabilities: {},
+        clientInfo: { name: 'agy-github-connect-card', version: '2.0.0' },
+      });
+      hostCapabilities = initRes?.hostCapabilities || {};
+      if (initRes?.hostContext?.conversationId) activeConvId = initRes.hostContext.conversationId;
+      applyTheme(initRes?.hostContext);
+      notify('ui/notifications/initialized', {});
+      if (!state) {
+        const res = await callTool('app_get_state', { verifyOnline: true, includeOverview: true });
+        if (res?.structuredContent) {
+          if (res.structuredContent.conversationId) activeConvId = res.structuredContent.conversationId;
+          state = res.structuredContent;
+          render();
+          if (state.connected && state.selectedRepo) {
+            await attachRepoPill(state.selectedRepo, state.selectedBranch, true);
+          }
+        }
+      }
+    } catch {
+      /* standalone fallback */
+    }
+  })();
+})();
+</script>
+</body>
+</html>

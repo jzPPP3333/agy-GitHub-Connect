@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="420" viewBox="0 0 840 420" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="840" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D1117"/>
+      <stop offset="100%" stop-color="#141926"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#181E2C"/>
+      <stop offset="100%" stop-color="#131824"/>
+    </linearGradient>
+  </defs>
+  <rect width="840" height="420" rx="18" fill="url(#bg)" stroke="#2A3348" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="28" y="38" fill="#F0F6FC" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="16" font-weight="700">agy-GitHub-Connect · 按会话独立开关 &amp; 三态交互一览</text>
+  <text x="28" y="58" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">移植并增强自 Moon-shiyue/dsh-github-connect · 一次本机授权，各对话独立开启「未连接 / 仅连接账号 / 绑定默认仓」</text>
+
+  <!-- Card 1: State 1 Disconnected -->
+  <rect x="24" y="78" width="252" height="156" rx="12" fill="url(#card)" stroke="#2D364D"/>
+  <text x="40" y="104" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">状态 ① · 默认未启用（零串台）</text>
+  <text x="40" y="124" fill="#6E7681" font-family="-apple-system, sans-serif" font-size="11">新开对话或其他无关对话默认保持灰点</text>
+  <rect x="40" y="142" width="220" height="42" rx="9" fill="#0E121B" stroke="#262E42"/>
+  <text x="52" y="167" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="13">+</text>
+  <rect x="68" y="150" width="76" height="26" rx="13" fill="transparent" stroke="#3B4458"/>
+  <circle cx="81" cy="163" r="5" fill="#8B949E"/>
+  <text x="91" y="167" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">GitHub</text>
+  <circle cx="134" cy="163" r="3.2" fill="#6E7681"/>
+  <text x="40" y="212" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">点击免输 /github 原地弹窗，一键启用</text>
+
+  <!-- Card 2: State 2 Connected Account Only -->
+  <rect x="294" y="78" width="252" height="156" rx="12" fill="url(#card)" stroke="#2F5A3E"/>
+  <text x="310" y="104" fill="#3FB950" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">状态 ② · 仅连接账号（原版默认态）</text>
+  <text x="310" y="124" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">仅在本对话启用，不限定单一仓库</text>
+  <rect x="310" y="142" width="220" height="42" rx="9" fill="#0E121B" stroke="#262E42"/>
+  <text x="322" y="167" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="13">+</text>
+  <rect x="338" y="150" width="98" height="26" rx="13" fill="#13261C" stroke="#3FB950"/>
+  <circle cx="351" cy="163" r="5" fill="#E6EDF3"/>
+  <text x="361" y="167" fill="#E6EDF3" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">octocat</text>
+  <circle cx="425" cy="163" r="3.5" fill="#3FB950"/>
+  <text x="310" y="212" fill="#9BA4B0" font-family="-apple-system, sans-serif" font-size="11">AI 可通过 github_api 访问全部授权仓库</text>
+
+  <!-- Card 3: State 3 Connected + Bound Repo -->
+  <rect x="564" y="78" width="252" height="156" rx="12" fill="url(#card)" stroke="#3D5AFE"/>
+  <text x="580" y="104" fill="#8EA4FF" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">状态 ③ · 本会话绑定默认仓库</text>
+  <text x="580" y="124" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">按需为本对话锁定目标仓库与分支</text>
+  <rect x="580" y="142" width="220" height="42" rx="9" fill="#0E121B" stroke="#262E42"/>
+  <text x="592" y="167" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="13">+</text>
+  <rect x="608" y="150" width="164" height="26" rx="13" fill="#17203A" stroke="#4D6BFE"/>
+  <circle cx="621" cy="163" r="5" fill="#E6EDF3"/>
+  <text x="631" y="167" fill="#E6EDF3" font-family="-apple-system, sans-serif" font-size="11" font-weight="600">octocat · my-repo</text>
+  <circle cx="760" cy="163" r="3.5" fill="#3FB950"/>
+  <text x="580" y="212" fill="#9BA4B0" font-family="-apple-system, sans-serif" font-size="11">激活 {repo} + PR/Issue 速览 + 原生胶囊</text>
+
+  <!-- Bottom Architecture Strip -->
+  <rect x="24" y="252" width="792" height="144" rx="12" fill="url(#card)" stroke="#2A3348"/>
+  <text x="42" y="280" fill="#F0F6FC" font-family="-apple-system, sans-serif" font-size="13" font-weight="700">三重交互入口 + 零依赖可信网络 + 原生 GitHub 能力联合</text>
+
+  <rect x="42" y="296" width="242" height="82" rx="9" fill="#0E121B" stroke="#262E42"/>
+  <text x="56" y="318" fill="#8EA4FF" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">1. 三端同步入口</text>
+  <text x="56" y="338" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">• 输入框左下角 + 号旁常驻按钮（CDP）</text>
+  <text x="56" y="356" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">• 右侧「GitHub 工作台」+ /github 卡片</text>
+
+  <rect x="299" y="296" width="242" height="82" rx="9" fill="#0E121B" stroke="#262E42"/>
+  <text x="313" y="318" fill="#3FB950" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">2. 三通道鉴权 &amp; 在线校验</text>
+  <text x="313" y="338" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">• 本机 gh CLI 免密 / OAuth 设备流 / PAT</text>
+  <text x="313" y="356" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">• 打开即校验，401 自动清，离线不误登出</text>
+
+  <rect x="556" y="296" width="242" height="82" rx="9" fill="#0E121B" stroke="#262E42"/>
+  <text x="570" y="318" fill="#D29922" font-family="-apple-system, sans-serif" font-size="12" font-weight="700">3. 零外部依赖受信网络 &amp; 原生联合</text>
+  <text x="570" y="338" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">• 自动系统代理 (WinINET / scutil) + 系统 CA</text>
+  <text x="570" y="356" fill="#8B949E" font-family="-apple-system, sans-serif" font-size="11">• REST 走 github_api，克隆推送联原生 git/gh</text>
+</svg>

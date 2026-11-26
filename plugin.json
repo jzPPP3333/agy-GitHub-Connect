@@ -1,0 +1,12 @@
+{
+  "name": "github-connect",
+  "displayName": "agyConnect · GitHub 连接与双模工作台",
+  "version": "2.0.0",
+  "description": "移植并增强自 dsh-github-connect（双模旗舰版）：支持输入框左下角常驻 GitHub 连接按钮与上浮面板、右侧常驻 GitHub 工作台、对话内联选库卡与原生输入框仓库胶囊；内置 OAuth 设备流 / PAT / 本机 gh CLI 三通道授权、打开即在线校验、跨平台代理与系统根证书识别及 github_api 工具。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开 GitHub 连接卡片并切换当前要操作的仓库与分支",
+    "查看我当前连接的 GitHub 账号状态及目标仓库的未关闭 PR 与 Issue",
+    "基于当前本地领先分支在 GitHub 上创建 Pull Request 并做代码审查"
+  ]
+}

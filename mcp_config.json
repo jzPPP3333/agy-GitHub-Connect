@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "github_connect": {
+      "command": "sh",
+      "args": [
+        "${PLUGIN_ROOT}/bin/run-node.sh",
+        "${PLUGIN_ROOT}/server/mcp-server.mjs",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

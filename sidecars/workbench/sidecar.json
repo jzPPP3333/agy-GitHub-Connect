@@ -1,0 +1,26 @@
+{
+  "command": "../../bin/run-node.sh",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "GitHub 工作台",
+  "description": "agyConnect 常驻 GitHub 工作台：在线校验账号令牌、OAuth 设备流 / PAT / 本机 gh CLI 三合一授权、仓库与分支快筛锁定、本地分支领先一键提 PR、未关闭 PR/Issue/Actions 速览，并驱动可选输入框左下角常驻 GitHub 按钮。",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": true
+  },
+  "ui_config": {
+    "display_name": "GitHub 工作台",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "GitHub 工作台"
+      },
+      {
+        "path": "/sidebar",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_SIDEBAR",
+        "title": "GitHub 工作台"
+      }
+    ]
+  }
+}

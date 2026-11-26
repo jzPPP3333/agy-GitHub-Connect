@@ -1,0 +1,151 @@
+:root {
+  color-scheme: dark light;
+  --bg: var(--background, #0d1017);
+  --card: var(--secondary, #151924);
+  --card2: var(--background, #0f121b);
+  --border: var(--border-color, rgba(255, 255, 255, 0.11));
+  --text: var(--foreground, #e6edf3);
+  --muted: var(--muted-foreground, #8b949e);
+  --accent: #4d6bfe;
+  --green: #3fb950;
+  --warn: #d29922;
+  --danger: #f85149;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: var(--background, #f6f8fa);
+    --card: var(--secondary, #ffffff);
+    --card2: var(--background, #f0f3f6);
+    --border: var(--border-color, rgba(31, 35, 40, 0.13));
+    --text: var(--foreground, #1f2328);
+    --muted: var(--muted-foreground, #57606a);
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.48;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wb-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wb-loading { color: var(--muted); padding: 20px 8px; text-align: center; }
+
+.wb-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.wb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.wb-title { font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; gap: 7px; }
+.wb-sub { font-size: 11.5px; color: var(--muted); }
+
+.wb-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 27px; padding: 0 10px 0 8px; border-radius: 999px;
+  background: rgba(63, 185, 80, 0.14); border: 1px solid rgba(63, 185, 80, 0.44);
+  font-weight: 600; font-size: 12px;
+}
+.wb-pill.off { background: var(--card2); border-color: var(--border); color: var(--muted); }
+.wb-dot { width: 7px; height: 7px; border-radius: 50%; background: #6e7681; }
+.wb-dot.on { background: var(--green); box-shadow: 0 0 6px rgba(63, 185, 80, 0.8); }
+.wb-avatar { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); }
+
+.wb-badge {
+  font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+}
+.wb-badge.ok { color: var(--green); border-color: rgba(63, 185, 80, 0.42); }
+.wb-badge.warn { color: var(--warn); border-color: rgba(210, 153, 34, 0.45); }
+.wb-badge.blue { color: #8ea4ff; border-color: rgba(77, 107, 254, 0.48); background: rgba(77, 107, 254, 0.12); }
+
+.wb-input, .wb-select {
+  width: 100%; background: var(--card2); border: 1px solid var(--border);
+  color: var(--text); border-radius: 8px; padding: 6.5px 9px; font: inherit; font-size: 12px; outline: none;
+}
+.wb-input:focus, .wb-select:focus { border-color: var(--accent); }
+
+.wb-btn {
+  border: 1px solid var(--border); background: var(--card2); color: var(--text);
+  border-radius: 8px; padding: 6px 11px; font: inherit; font-size: 12px; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+}
+.wb-btn:hover:not(:disabled) { border-color: var(--accent); }
+.wb-btn:disabled { opacity: 0.55; cursor: default; }
+.wb-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wb-btn.gh-fast {
+  width: 100%; background: rgba(63, 185, 80, 0.16); border-color: rgba(63, 185, 80, 0.5); color: var(--green);
+}
+.wb-btn.danger { background: transparent; border-color: rgba(248, 81, 73, 0.48); color: var(--danger); }
+.wb-btn.danger.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+.wb-tabs {
+  display: flex; gap: 4px; background: var(--card2); padding: 3px;
+  border-radius: 8px; border: 1px solid var(--border);
+}
+.wb-tab {
+  flex: 1; border: 0; background: transparent; color: var(--muted);
+  font: inherit; font-size: 11.5px; font-weight: 600; padding: 5px 8px; border-radius: 6px; cursor: pointer;
+}
+.wb-tab.active { background: var(--accent); color: #fff; }
+
+.wb-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.wb-chip {
+  font-size: 11px; padding: 2.5px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer;
+}
+.wb-chip.active { background: rgba(77, 107, 254, 0.2); border-color: var(--accent); color: var(--text); font-weight: 600; }
+
+.wb-code {
+  font-family: var(--mono); font-size: 20px; font-weight: 700; letter-spacing: 5px;
+  text-align: center; padding: 8px 12px; border-radius: 9px;
+  background: var(--card2); border: 1px dashed var(--accent);
+}
+
+.wb-pr-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 10px; border-radius: 9px;
+  background: rgba(63, 185, 80, 0.12); border: 1px solid rgba(63, 185, 80, 0.4); font-size: 12px;
+}
+
+.wb-list { display: flex; flex-direction: column; gap: 6px; }
+.wb-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 9px; border-radius: 8px; background: var(--card2); border: 1px solid var(--border);
+}
+.wb-item-main { min-width: 0; flex: 1; }
+.wb-item-title { font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-item-meta { font-size: 10.5px; color: var(--muted); }
+
+.wb-error {
+  color: var(--danger); background: rgba(248, 81, 73, 0.12);
+  border: 1px solid rgba(248, 81, 73, 0.36); border-radius: 8px; padding: 6px 10px; font-size: 12px;
+}
+.wb-link { color: var(--accent); background: none; border: 0; font: inherit; font-size: 11.5px; cursor: pointer; text-decoration: underline; }
+
+.wb-toast {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%) translateY(8px);
+  background: #1e2433; color: #fff; border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 6px 13px; border-radius: 999px; font-size: 12px; opacity: 0; pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.wb-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }

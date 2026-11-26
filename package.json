@@ -1,0 +1,33 @@
+{
+  "name": "agy-connect",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Portable GitHub connector & dual-mode workbench for Google Antigravity (ported & enhanced from Moon-shiyue/dsh-github-connect): 1:1 composer bottom-left button + floating connect panel, Aux Pane workbench, inline MCP App card, native composer repo pill, OAuth Device Flow / PAT / gh CLI, and zero-dependency proxy & system-CA aware github_api.",
+  "license": "MIT",
+  "homepage": "https://github.com/jzPPP3333/agy-GitHub-Connect",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jzPPP3333/agy-GitHub-Connect.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jzPPP3333/agy-GitHub-Connect/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "antigravity-sidecar",
+    "mcp-app",
+    "github",
+    "dsh-github-connect",
+    "oauth-device-flow"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "validate": "agy plugin validate --strict .",
+    "dev:workbench": "node sidecars/workbench/main.mjs --standalone",
+    "dev:mcp": "node server/mcp-server.mjs"
+  }
+}

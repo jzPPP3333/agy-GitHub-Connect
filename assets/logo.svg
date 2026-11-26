@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="28" y1="24" x2="228" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E2640"/>
+      <stop offset="55%" stop-color="#151B2E"/>
+      <stop offset="100%" stop-color="#0E1320"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="32" y1="28" x2="224" y2="228" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4D6BFE"/>
+      <stop offset="100%" stop-color="#3FB950"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="48" fill="url(#bg)" stroke="url(#ring)" stroke-width="8"/>
+  <path fill="#F0F6FC" fill-rule="evenodd" clip-rule="evenodd" d="M128 58C88.22 58 56 90.22 56 130c0 31.86 20.61 58.77 49.23 68.31 3.6.63 4.95-1.53 4.95-3.42 0-1.71-.09-7.38-.09-13.41-18.09 3.33-22.77-4.41-24.21-8.46-.81-2.07-4.32-8.46-7.38-10.17-2.52-1.35-6.12-4.68-.09-4.77 5.67-.09 9.72 5.22 11.07 7.38 6.48 10.89 16.83 7.83 20.97 5.94.63-4.68 2.52-7.83 4.59-9.63-16.02-1.8-32.76-8.01-32.76-35.55 0-7.83 2.79-14.31 7.38-19.35-.72-1.8-3.24-9.18.72-19.08 0 0 6.03-1.89 19.8 7.38 5.76-1.62 11.88-2.43 18-2.43s12.24.81 18 2.43c13.77-9.36 19.8-7.38 19.8-7.38 3.96 9.9 1.44 17.28.72 19.08 4.59 5.04 7.38 11.43 7.38 19.35 0 27.63-16.83 33.75-32.85 35.55 2.61 2.25 4.86 6.57 4.86 13.32 0 9.63-.09 17.37-.09 19.8 0 1.89 1.35 4.14 4.95 3.42C179.39 188.77 200 161.86 200 130c0-39.78-32.22-72-72-72z"/>
+  <circle cx="184" cy="184" r="24" fill="#0E1320"/>
+  <circle cx="184" cy="184" r="17" fill="#3FB950"/>
+  <path d="M176.5 184.2l5 5 8.5-9.5" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
